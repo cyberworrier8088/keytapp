@@ -1,12 +1,12 @@
-use std::io::{self, Write};
+use std::io;
 use std::time::Instant;
 
 use crossterm::{
-    cursor::MoveToColumn,
     event::{self, Event, KeyCode, KeyEventKind, KeyModifiers},
-    execute,
-    terminal::{self, Clear, ClearType},
+    terminal,
 };
+
+use crate::render;
 
 struct RawMode;
 
@@ -30,6 +30,8 @@ pub fn read_input(target: &str) -> io::Result<Option<(String, f64)>> {
     let mut input = String::new();
     let mut start: Option<Instant> = None;
     let target_len = target.chars().count();
+
+    render::render(&mut stdout, target, &input)?;
 
     loop {
         let Event::Key(key) = event::read()? else {
@@ -63,10 +65,7 @@ pub fn read_input(target: &str) -> io::Result<Option<(String, f64)>> {
             _ => continue,
         }
 
-        execute!(stdout, MoveToColumn(0), Clear(ClearType::CurrentLine))?;
-
-        write!(stdout, "{input}")?;
-        stdout.flush()?;
+        render::render(&mut stdout, target, &input)?;
 
         if input.chars().count() >= target_len {
             let elapsed = start

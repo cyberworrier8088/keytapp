@@ -1,5 +1,6 @@
 mod input;
 mod stats;
+mod render;
 
 use std::io;
 
@@ -8,7 +9,6 @@ fn main() -> io::Result<()> {
 
     println!("Keytap\n");
     println!("Type the following text:\n");
-    println!("{target}\n");
     println!("Esc or Ctrl+C to cancel\n");
 
     let Some((typed, elapsed)) = input::read_input(target)? else {
