@@ -1,52 +1,29 @@
-use std::io;
-use std::time::Instant;
+mod input;
+mod stats;
 
-fn main() {
+use std::io;
+
+fn main() -> io::Result<()> {
     let target = "rust is fast and reliable";
 
     println!("Keytap\n");
     println!("Type the following text:\n");
     println!("{target}\n");
+    println!("Esc or Ctrl+C to cancel\n");
 
-    let mut input = String::new();
-
-    let start = Instant::now();
-
-    // input
-    io::stdin()
-        .read_line(&mut input)
-        .expect("failed to read input :(");
-
-    let elapsed = start.elapsed().as_secs_f64();
-
-    let input = input.trim_end_matches(['\r', '\n']);
-
-    let typed = input.chars().count();
-
-    let correct = input
-        .chars()
-        .zip(target.chars())
-        .filter(|(a, b)| a == b)
-        .count();
-
-    let incorrect = typed - correct;
-
-    let accuracy = if typed > 0 {
-        correct as f64 / typed as f64 * 100.0
-    } else {
-        0.0
+    let Some((typed, elapsed)) = input::read_input(target)? else {
+        println!("\nTest cancelled.");
+        return Ok(());
     };
 
-    let wpm = if elapsed > 0.0 {
-        (correct as f64 / 5.0) / (elapsed / 60.0)
-    } else {
-        0.0
-    };
+    let result = stats::calculate(target, &typed, elapsed);
 
-    println!("\n Result");
-    println!("Time: {:.2}s", elapsed);
-    println!("WPM: {:.1}", wpm);
-    println!("Accuracy: {:.1}%", accuracy);
-    println!("Correct: {correct}");
-    println!("Incorrect: {incorrect}");
+    println!("\nResult");
+    println!("Time: {:.2}s", result.elapsed);
+    println!("WPM: {:.1}", result.wpm);
+    println!("Accuracy: {:.1}%", result.accuracy);
+    println!("Correct: {}", result.correct);
+    println!("Incorrect: {}", result.incorrect);
+
+    Ok(())
 }
