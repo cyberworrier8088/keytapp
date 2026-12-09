@@ -1,6 +1,6 @@
 mod input;
-mod stats;
 mod render;
+mod stats;
 
 use std::io;
 

@@ -1,5 +1,5 @@
 use std::io;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use crossterm::{
     event::{self, Event, KeyCode, KeyEventKind, KeyModifiers},
@@ -31,9 +31,21 @@ pub fn read_input(target: &str) -> io::Result<Option<(String, f64)>> {
     let mut start: Option<Instant> = None;
     let target_len = target.chars().count();
 
-    render::render(&mut stdout, target, &input)?;
-
     loop {
+        let elapsed = start
+            .map(|time| time.elapsed().as_secs_f64())
+            .unwrap_or(0.0);
+
+        render::render(&mut stdout, target, &input, elapsed)?;
+
+        if input.chars().count() >= target_len {
+            return Ok(Some((input, elapsed)));
+        }
+
+        if !event::poll(Duration::from_millis(100))? {
+            continue;
+        };
+
         let Event::Key(key) = event::read()? else {
             continue;
         };
@@ -57,22 +69,11 @@ pub fn read_input(target: &str) -> io::Result<Option<(String, f64)>> {
                 start.get_or_insert_with(Instant::now);
                 input.push(c);
             }
-
             KeyCode::Backspace => {
                 input.pop();
             }
 
-            _ => continue,
-        }
-
-        render::render(&mut stdout, target, &input)?;
-
-        if input.chars().count() >= target_len {
-            let elapsed = start
-                .map(|time| time.elapsed().as_secs_f64())
-                .unwrap_or(0.0);
-
-            return Ok(Some((input, elapsed)));
+            _ => {}
         }
     }
 }
