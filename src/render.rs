@@ -19,10 +19,10 @@ pub fn render(
     let (columns, rows) = terminal::size()?;
     let width = usize::from(columns.saturating_sub(1));
 
-    queue!(stdout, ResetColor, MoveTo(0, 0), Clear(ClearType::All))?;
+    queue!(stdout, ResetColor, MoveTo(0, 0))?;
 
     if columns < 40 || rows < 10 {
-        queue!(stdout, Print("Enlarge terminal"))?;
+        queue!(stdout, Clear(ClearType::All), Print("Enlarge terminal"))?;
         return stdout.flush();
     }
 
@@ -91,6 +91,18 @@ pub fn render(
                 }
             }
         }
+
+        queue!(stdout, ResetColor, Clear(ClearType::UntilNewLine))?;
+    }
+
+    let drawn_rows = lines.len().saturating_sub(first_line).min(visible_rows);
+
+    for row in drawn_rows..visible_rows {
+        queue!(
+            stdout,
+            MoveTo(0, row as u16 + 3),
+            Clear(ClearType::CurrentLine)
+        )?;
     }
 
     let result = stats::calculate(target, input, elapsed);
@@ -110,7 +122,8 @@ pub fn render(
         stdout,
         ResetColor,
         MoveTo(0, rows - 2),
-        Print(status.chars().take(width).collect::<String>())
+        Print(status.chars().take(width).collect::<String>()),
+        Clear(ClearType::UntilNewLine)
     )?;
 
     stdout.flush()

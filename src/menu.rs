@@ -25,11 +25,17 @@ pub fn select() -> io::Result<Option<Mode>> {
     let mut stdout = io::stdout();
     let mut selected = 1;
 
-    loop {
-        draw(&mut stdout, selected)?;
+    draw(&mut stdout, selected)?;
 
-        let Event::Key(key) = event::read()? else {
-            continue;
+    loop {
+        let key = match event::read()? {
+            Event::Key(key) => key,
+            Event::Resize(_, _) => {
+                draw(&mut stdout, selected)?;
+                continue;
+            }
+
+            _ => continue,
         };
 
         if key.kind == KeyEventKind::Release {
@@ -59,18 +65,24 @@ pub fn select() -> io::Result<Option<Mode>> {
                 return Ok(None);
             }
 
-            _ => {}
+            _ => continue,
         }
+
+        draw(&mut stdout, selected)?;
     }
 }
 
 fn draw(stdout: &mut impl Write, selected: usize) -> io::Result<()> {
     let (columns, rows) = terminal::size()?;
 
-    queue!(stdout, ResetColor, MoveTo(0, 0), Clear(ClearType::All))?;
+    queue!(stdout, ResetColor, MoveTo(0, 0))?;
 
     if columns < 40 || rows < 13 {
-        queue!(stdout, Print("Enlarge terminal"))?;
+        queue!(
+            stdout,
+            Print("Enlarge terminal"),
+            Clear(ClearType::FromCursorDown)
+        )?;
         return stdout.flush();
     }
 
@@ -104,7 +116,8 @@ fn draw(stdout: &mut impl Write, selected: usize) -> io::Result<()> {
     queue!(
         stdout,
         ResetColor,
-        Print("\r\nUp/Down: Move | Enter: Select | Esc: Quit")
+        Print("\r\nUp/Down: Move | Enter: Select | Esc: Quit"),
+        Clear(ClearType::FromCursorDown)
     )?;
 
     stdout.flush()

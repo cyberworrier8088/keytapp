@@ -37,11 +37,13 @@ impl Drop for RawMode {
 
 pub fn read_input(target: &mut String, mode: Mode) -> io::Result<Option<(String, f64)>> {
     let _raw = RawMode::enable()?;
-    let mut stdout = io::stdout();
+    let mut stdout = io::stdout().lock();
 
     let mut input = String::new();
     let mut start: Option<Instant> = None;
     let limit = mode.duration();
+    let mut dirty = true;
+    let mut last_tick = 0;
 
     loop {
         let elapsed = start.map(|time| time.elapsed()).unwrap_or_default();
@@ -59,7 +61,14 @@ pub fn read_input(target: &mut String, mode: Mode) -> io::Result<Option<(String,
             return Ok(Some((input, elapsed.as_secs_f64())));
         }
 
-        render::render(&mut stdout, target, &input, elapsed.as_secs_f64(), mode)?;
+        let tick = elapsed.as_millis() / 100;
+
+        if dirty || tick != last_tick {
+            render::render(&mut stdout, target, &input, elapsed.as_secs_f64(), mode)?;
+
+            dirty = false;
+            last_tick = tick;
+        }
 
         let timeout = limit
             .filter(|_| start.is_some())
@@ -71,8 +80,14 @@ pub fn read_input(target: &mut String, mode: Mode) -> io::Result<Option<(String,
             continue;
         }
 
-        let Event::Key(key) = event::read()? else {
-            continue;
+        let key = match event::read()? {
+            Event::Key(key) => key,
+            Event::Resize(_, _) => {
+                dirty = true;
+                continue;
+            }
+
+            _ => continue,
         };
 
         if key.kind == KeyEventKind::Release {
@@ -102,10 +117,13 @@ pub fn read_input(target: &mut String, mode: Mode) -> io::Result<Option<(String,
 
                 start.get_or_insert_with(Instant::now);
                 input.push(c);
+
+                dirty = true;
             }
 
             KeyCode::Backspace => {
                 input.pop();
+                dirty = true;
             }
 
             _ => {}
