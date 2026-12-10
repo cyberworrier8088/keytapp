@@ -6,11 +6,7 @@ mod words;
 use std::io;
 
 fn main() -> io::Result<()> {
-    let target = words::generate(5);
-
-    println!("Keytap\n");
-    println!("Type the following text:\n");
-    println!("Esc or Ctrl+C to cancel\n");
+    let target = words::generate(25);
 
     let Some((typed, elapsed)) = input::read_input(&target)? else {
         println!("\n\nTest cancelled.");
@@ -19,7 +15,8 @@ fn main() -> io::Result<()> {
 
     let result = stats::calculate(&target, &typed, elapsed);
 
-    println!("\n\nResult");
+    println!("Keytap\n");
+    println!("Result");
     println!("Time: {:.2}s", result.elapsed);
     println!("WPM: {:.1}", result.wpm);
     println!("Accuracy: {:.1}%", result.accuracy);

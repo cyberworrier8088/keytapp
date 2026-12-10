@@ -2,8 +2,10 @@ use std::io;
 use std::time::{Duration, Instant};
 
 use crossterm::{
+    cursor::{Hide, Show},
     event::{self, Event, KeyCode, KeyEventKind, KeyModifiers},
-    terminal,
+    execute,
+    terminal::{self, EnterAlternateScreen, LeaveAlternateScreen},
 };
 
 use crate::render;
@@ -13,12 +15,22 @@ struct RawMode;
 impl RawMode {
     fn enable() -> io::Result<Self> {
         terminal::enable_raw_mode()?;
+
+        if let Err(error) = execute!(io::stdout(), EnterAlternateScreen, Hide) {
+            let _ = execute!(io::stdout(), Show, LeaveAlternateScreen);
+
+            let _ = terminal::disable_raw_mode();
+            return Err(error);
+        }
+
         Ok(Self)
     }
 }
 
 impl Drop for RawMode {
     fn drop(&mut self) {
+        let _ = execute!(io::stdout(), Show, LeaveAlternateScreen);
+
         let _ = terminal::disable_raw_mode();
     }
 }
