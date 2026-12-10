@@ -2,32 +2,32 @@ mod input;
 mod menu;
 mod mode;
 mod render;
+mod result;
 mod stats;
 mod words;
 
 use std::io;
 
 fn main() -> io::Result<()> {
-    let Some(mode) = menu::select()? else {
-        return Ok(());
-    };
+    loop {
+        let Some(mode) = menu::select()? else {
+            return Ok(());
+        };
 
-    let mut target = words::generate(mode.word_count());
+        loop {
+            let mut target = words::generate(mode.word_count());
 
-    let Some((typed, elapsed)) = input::read_input(&mut target, mode)? else {
-        println!("\n\nTest cancelled.");
-        return Ok(());
-    };
+            let Some((typed, elapsed)) = input::read_input(&mut target, mode)? else {
+                break;
+            };
 
-    let result = stats::calculate(&target, &typed, elapsed);
+            let stats = stats::calculate(&target, &typed, elapsed);
 
-    println!("Keytap\n");
-    println!("Result");
-    println!("Time: {:.2}s", result.elapsed);
-    println!("WPM: {:.1}", result.wpm);
-    println!("Accuracy: {:.1}%", result.accuracy);
-    println!("Correct: {}", result.correct);
-    println!("Incorrect: {}", result.incorrect);
-
-    Ok(())
+            match result::show(&stats, mode)? {
+                result::Action::Retry => continue,
+                result::Action::Menu => break,
+                result::Action::Quit => return Ok(()),
+            }
+        }
+    }
 }

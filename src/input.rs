@@ -122,8 +122,15 @@ pub fn read_input(target: &mut String, mode: Mode) -> io::Result<Option<(String,
             }
 
             KeyCode::Backspace => {
-                input.pop();
-                dirty = true;
+                if let (Some(start), Some(limit)) = (start, limit) {
+                    if start.elapsed() >= limit {
+                        return Ok(Some((input, limit.as_secs_f64())));
+                    }
+                }
+
+                if input.pop().is_some() {
+                    dirty = true;
+                }
             }
 
             _ => {}
