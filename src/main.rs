@@ -1,14 +1,17 @@
 mod input;
+mod mode;
 mod render;
 mod stats;
 mod words;
 
+use mode::Mode;
 use std::io;
 
 fn main() -> io::Result<()> {
-    let target = words::generate(25);
+    let mode = Mode::Time(5);
+    let mut target = words::generate(mode.word_count());
 
-    let Some((typed, elapsed)) = input::read_input(&target)? else {
+    let Some((typed, elapsed)) = input::read_input(&mut target, mode)? else {
         println!("\n\nTest cancelled.");
         return Ok(());
     };

@@ -7,40 +7,64 @@ use crossterm::{
     terminal::{self, Clear, ClearType},
 };
 
-use crate::stats;
+use crate::{mode::Mode, stats};
 
-pub fn render(stdout: &mut impl Write, target: &str, input: &str, elapsed: f64) -> io::Result<()> {
+pub fn render(
+    stdout: &mut impl Write,
+    target: &str,
+    input: &str,
+    elapsed: f64,
+    mode: Mode,
+) -> io::Result<()> {
     let (columns, rows) = terminal::size()?;
-    let width = usize::from(columns.saturating_sub(1)).max(1);
-    let typed: Vec<char> = input.chars().collect();
+    let width = usize::from(columns.saturating_sub(1));
 
-    queue!(stdout, MoveTo(0, 0), Clear(ClearType::All))?;
+    queue!(stdout, ResetColor, MoveTo(0, 0), Clear(ClearType::All))?;
 
     if columns < 40 || rows < 10 {
         queue!(stdout, Print("Enlarge terminal"))?;
         return stdout.flush();
     }
 
-    queue!(stdout, Print("Keytab\r\n\r\n"))?;
+    let typed: Vec<char> = input.chars().collect();
+    let lines = wrap(target, width);
 
-    let mut column = 0;
-    let mut index = 0;
-    let mut row = 3;
+    let mut current_line: usize = 0;
 
-    for word in target.split_inclusive(' ') {
-        let word_len = word.chars().count();
-
-        if column > 0 && column + word_len > width {
-            queue!(stdout, Print("\r\n"))?;
-            column = 0;
-            row += 1;
+    for (i, (start, line)) in lines.iter().enumerate() {
+        if typed.len() >= *start {
+            current_line = i;
         }
 
-        if row >= rows.saturating_sub(3) {
+        if typed.len() < *start + line.chars().count() {
             break;
         }
+    }
 
-        for expected in word.chars() {
+    let visible_rows = usize::from(rows - 6);
+    let first_line = current_line
+        .saturating_sub(visible_rows / 2)
+        .min(lines.len().saturating_sub(visible_rows));
+
+    let label = match mode {
+        Mode::Words(count) => format!("words {count}"),
+        Mode::Time(seconds) => format!("time {seconds}s"),
+    };
+
+    queue!(
+        stdout,
+        MoveTo(0, 0),
+        Print(format!("Keytap | {label}")),
+        MoveTo(0, 1),
+        Print("Esc or Ctrl+C to cancel")
+    )?;
+
+    for (row, (start, line)) in lines.iter().skip(first_line).take(visible_rows).enumerate() {
+        queue!(stdout, MoveTo(0, row as u16 + 3))?;
+
+        for (offset, expected) in line.chars().enumerate() {
+            let index = *start + offset;
+
             match typed.get(index) {
                 Some(&actual) => {
                     let color = if actual == expected {
@@ -66,25 +90,51 @@ pub fn render(stdout: &mut impl Write, target: &str, input: &str, elapsed: f64) 
                     queue!(stdout, SetForegroundColor(Color::DarkGrey), Print(expected))?;
                 }
             }
-
-            index += 1;
-            column += 1;
         }
     }
 
     let result = stats::calculate(target, input, elapsed);
 
+    let time = match mode {
+        Mode::Time(seconds) => (seconds as f64 - elapsed).max(0.0),
+
+        Mode::Words(_) => elapsed,
+    };
+
     let status = format!(
-        "WPM: {:.1} | ACC: {:.1}% | Time: {:.1}s",
-        result.wpm, result.accuracy, result.elapsed
+        "WPM: {:.1} | ACC: {:.1}% | {:.1}s",
+        result.wpm, result.accuracy, time
     );
 
     queue!(
         stdout,
         ResetColor,
-        MoveTo(0, rows.saturating_sub(2)),
+        MoveTo(0, rows - 2),
         Print(status.chars().take(width).collect::<String>())
     )?;
 
     stdout.flush()
+}
+
+fn wrap(target: &str, width: usize) -> Vec<(usize, String)> {
+    let mut lines = Vec::new();
+    let mut line = String::new();
+    let mut start = 0;
+    let mut index = 0;
+
+    for word in target.split_inclusive(' ') {
+        if !line.is_empty() && line.len() + word.len() > width {
+            lines.push((start, std::mem::take(&mut line)));
+            start = index;
+        }
+
+        line.push_str(word);
+        index += word.len();
+    }
+
+    if !line.is_empty() {
+        lines.push((start, line));
+    }
+
+    lines
 }

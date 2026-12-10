@@ -8,7 +8,7 @@ use crossterm::{
     terminal::{self, EnterAlternateScreen, LeaveAlternateScreen},
 };
 
-use crate::render;
+use crate::{mode::Mode, render, words};
 
 struct RawMode;
 
@@ -35,28 +35,41 @@ impl Drop for RawMode {
     }
 }
 
-pub fn read_input(target: &str) -> io::Result<Option<(String, f64)>> {
+pub fn read_input(target: &mut String, mode: Mode) -> io::Result<Option<(String, f64)>> {
     let _raw = RawMode::enable()?;
     let mut stdout = io::stdout();
 
     let mut input = String::new();
     let mut start: Option<Instant> = None;
-    let target_len = target.chars().count();
+    let limit = mode.duration();
 
     loop {
-        let elapsed = start
-            .map(|time| time.elapsed().as_secs_f64())
-            .unwrap_or(0.0);
+        let elapsed = start.map(|time| time.elapsed()).unwrap_or_default();
 
-        render::render(&mut stdout, target, &input, elapsed)?;
+        if let Some(limit) = limit {
+            if elapsed >= limit {
+                return Ok(Some((input, limit.as_secs_f64())));
+            }
 
-        if input.chars().count() >= target_len {
-            return Ok(Some((input, elapsed)));
+            if target.chars().count().saturating_sub(input.chars().count()) < 50 {
+                target.push(' ');
+                target.push_str(&words::generate(25));
+            }
+        } else if input.chars().count() >= target.chars().count() {
+            return Ok(Some((input, elapsed.as_secs_f64())));
         }
 
-        if !event::poll(Duration::from_millis(100))? {
+        render::render(&mut stdout, target, &input, elapsed.as_secs_f64(), mode)?;
+
+        let timeout = limit
+            .filter(|_| start.is_some())
+            .map(|limit| limit.saturating_sub(elapsed))
+            .unwrap_or(Duration::from_millis(100))
+            .min(Duration::from_millis(100));
+
+        if !event::poll(timeout)? {
             continue;
-        };
+        }
 
         let Event::Key(key) = event::read()? else {
             continue;
@@ -69,18 +82,24 @@ pub fn read_input(target: &str) -> io::Result<Option<(String, f64)>> {
         match key.code {
             KeyCode::Esc => return Ok(None),
 
-            KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
-                return Ok(None);
-            }
-
-            KeyCode::Char(c)
-                if !key
+            KeyCode::Char(c) if c.is_ascii_graphic() || c == ' ' => {
+                if key
                     .modifiers
-                    .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) =>
-            {
+                    .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+                {
+                    continue;
+                }
+
+                if let (Some(start), Some(limit)) = (start, limit) {
+                    if start.elapsed() >= limit {
+                        return Ok(Some((input, limit.as_secs_f64())));
+                    }
+                }
+
                 start.get_or_insert_with(Instant::now);
                 input.push(c);
             }
+
             KeyCode::Backspace => {
                 input.pop();
             }
