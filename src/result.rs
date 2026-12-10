@@ -87,7 +87,7 @@ fn draw(stdout: &mut impl Write, result: &Stats, mode: Mode) -> io::Result<()> {
         SetForegroundColor(Color::Red),
         Print(format!("Incorrect: {}\r\n", result.incorrect)),
         ResetColor,
-        Print(format!("Time: {:2}s\r\n\r\n", result.elapsed)),
+        Print(format!("Time: {:.2}s\r\n\r\n", result.elapsed)),
         SetForegroundColor(Color::DarkGrey),
         Print("[R] Retry  [M] Menu  [Q] Quit"),
         ResetColor
