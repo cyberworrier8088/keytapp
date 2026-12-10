@@ -47,11 +47,11 @@ pub fn show(result: &Stats, mode: Mode) -> io::Result<Action> {
                 return Ok(Action::Retry);
             }
 
-            KeyCode::Char('m' | 'M') => {
+            KeyCode::Char('m' | 'M') | KeyCode::Esc => {
                 return Ok(Action::Menu);
             }
 
-            KeyCode::Char('q' | 'Q') | KeyCode::Esc => {
+            KeyCode::Char('q' | 'Q') => {
                 return Ok(Action::Quit);
             }
 

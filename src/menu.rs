@@ -44,7 +44,7 @@ pub fn select() -> io::Result<Option<Mode>> {
         }
 
         match key.code {
-            KeyCode::Up => {
+            KeyCode::Up | KeyCode::Char('k') => {
                 selected = if selected == 0 {
                     MODES.len() - 1
                 } else {
@@ -52,7 +52,7 @@ pub fn select() -> io::Result<Option<Mode>> {
                 };
             }
 
-            KeyCode::Down => {
+            KeyCode::Down | KeyCode::Char('j') => {
                 selected = (selected + 1) % MODES.len();
             }
 

@@ -4,8 +4,8 @@ use std::time::{Duration, Instant};
 use crossterm::{
     cursor::{Hide, Show},
     event::{self, Event, KeyCode, KeyEventKind, KeyModifiers},
-    execute,
-    terminal::{self, EnterAlternateScreen, LeaveAlternateScreen},
+    execute, queue,
+    terminal::{self, Clear, ClearType, EnterAlternateScreen, LeaveAlternateScreen},
 };
 
 use crate::{mode::Mode, render, words};
@@ -96,6 +96,7 @@ pub fn read_input(
         let key = match event::read()? {
             Event::Key(key) => key,
             Event::Resize(_, _) => {
+                queue!(stdout, Clear(ClearType::All))?;
                 dirty = true;
                 continue;
             }
