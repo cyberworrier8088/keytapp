@@ -6,3 +6,9 @@ edition = "2024"
 [dependencies]
 crossterm = "0.29.0"
 rand = "0.9"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
