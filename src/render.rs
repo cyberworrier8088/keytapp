@@ -15,6 +15,8 @@ pub fn render(
     input: &str,
     elapsed: f64,
     mode: Mode,
+    attempts: usize,
+    mistakes: usize,
 ) -> io::Result<()> {
     let (columns, rows) = terminal::size()?;
     let width = usize::from(columns.saturating_sub(1));
@@ -105,7 +107,7 @@ pub fn render(
         )?;
     }
 
-    let result = stats::calculate(target, input, elapsed);
+    let result = stats::calculate(target, input, elapsed, attempts, mistakes);
 
     let time = match mode {
         Mode::Time(seconds) => (seconds as f64 - elapsed).max(0.0),

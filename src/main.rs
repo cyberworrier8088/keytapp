@@ -18,11 +18,12 @@ fn main() -> io::Result<()> {
         loop {
             let mut target = words::generate(mode.word_count());
 
-            let Some((typed, elapsed)) = input::read_input(&mut target, mode)? else {
+            let Some((typed, elapsed, attempts, mistakes)) = input::read_input(&mut target, mode)?
+            else {
                 break;
             };
 
-            let stats = stats::calculate(&target, &typed, elapsed);
+            let stats = stats::calculate(&target, &typed, elapsed, attempts, mistakes);
 
             match result::show(&stats, mode)? {
                 result::Action::Retry => continue,

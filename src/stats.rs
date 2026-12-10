@@ -6,7 +6,13 @@ pub struct Stats {
     pub wpm: f64,
 }
 // calculate
-pub fn calculate(target: &str, input: &str, elapsed: f64) -> Stats {
+pub fn calculate(
+    target: &str,
+    input: &str,
+    elapsed: f64,
+    attempts: usize,
+    mistakes: usize,
+) -> Stats {
     let typed = input.chars().count();
 
     let correct = input
@@ -16,8 +22,8 @@ pub fn calculate(target: &str, input: &str, elapsed: f64) -> Stats {
         .count();
     let incorrect = typed - correct;
 
-    let accuracy = if typed > 0 {
-        correct as f64 / typed as f64 * 100.0
+    let accuracy = if attempts > 0 {
+        (attempts - mistakes) as f64 / attempts as f64 * 100.0
     } else {
         0.0
     };
