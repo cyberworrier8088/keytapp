@@ -4,6 +4,7 @@ mod mode;
 mod render;
 mod result;
 mod stats;
+mod theme;
 mod words;
 
 use std::io;

@@ -3,11 +3,11 @@ use std::io::{self, Write};
 use crossterm::{
     cursor::MoveTo,
     queue,
-    style::{Attribute, Color, Print, ResetColor, SetAttribute, SetForegroundColor},
+    style::{Attribute, Print, ResetColor, SetAttribute, SetForegroundColor},
     terminal::{self, Clear, ClearType},
 };
 
-use crate::{mode::Mode, stats};
+use crate::{mode::Mode, stats, theme};
 
 pub fn render(
     stdout: &mut impl Write,
@@ -68,9 +68,9 @@ pub fn render(
             match typed.get(index) {
                 Some(&actual) => {
                     let color = if actual == expected {
-                        Color::Green
+                        theme::TEXT
                     } else {
-                        Color::Red
+                        theme::ERROR
                     };
 
                     queue!(stdout, SetForegroundColor(color), Print(actual))?;
@@ -79,7 +79,7 @@ pub fn render(
                 None if index == typed.len() => {
                     queue!(
                         stdout,
-                        SetForegroundColor(Color::White),
+                        SetForegroundColor(theme::ACCENT),
                         SetAttribute(Attribute::Underlined),
                         Print(expected),
                         SetAttribute(Attribute::NoUnderline)
@@ -87,7 +87,7 @@ pub fn render(
                 }
 
                 None => {
-                    queue!(stdout, SetForegroundColor(Color::DarkGrey), Print(expected))?;
+                    queue!(stdout, SetForegroundColor(theme::MUTED), Print(expected))?;
                 }
             }
         }

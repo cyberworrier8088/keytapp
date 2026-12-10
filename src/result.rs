@@ -4,11 +4,11 @@ use crossterm::{
     cursor::MoveTo,
     event::{self, Event, KeyCode, KeyEventKind, KeyModifiers},
     queue,
-    style::{Color, Print, ResetColor, SetForegroundColor},
+    style::{Print, ResetColor, SetForegroundColor},
     terminal::{self, Clear, ClearType},
 };
 
-use crate::{input::RawMode, mode::Mode, stats::Stats};
+use crate::{input::RawMode, mode::Mode, stats::Stats, theme};
 
 pub enum Action {
     Retry,
@@ -79,16 +79,16 @@ fn draw(stdout: &mut impl Write, result: &Stats, mode: Mode) -> io::Result<()> {
         stdout,
         Print("Keytap\r\n"),
         Print(format!("Result | {label}\r\n\r\n")),
-        SetForegroundColor(Color::Yellow),
+        SetForegroundColor(theme::ACCENT),
         Print(format!("WPM: {:.1}\r\n", result.wpm)),
         Print(format!("Accuracy: {:.1}%\r\n", result.accuracy)),
-        SetForegroundColor(Color::Green),
+        SetForegroundColor(theme::SUCCESS),
         Print(format!("Correct: {}\r\n", result.correct)),
-        SetForegroundColor(Color::Red),
+        SetForegroundColor(theme::ERROR),
         Print(format!("Incorrect: {}\r\n", result.incorrect)),
         ResetColor,
         Print(format!("Time: {:.2}s\r\n\r\n", result.elapsed)),
-        SetForegroundColor(Color::DarkGrey),
+        SetForegroundColor(theme::MUTED),
         Print("[R] Retry  [M] Menu  [Q] Quit"),
         ResetColor
     )?;

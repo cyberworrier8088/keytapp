@@ -4,11 +4,11 @@ use crossterm::{
     cursor::MoveTo,
     event::{self, Event, KeyCode, KeyEventKind, KeyModifiers},
     queue,
-    style::{Color, Print, ResetColor, SetForegroundColor},
+    style::{Print, ResetColor, SetForegroundColor},
     terminal::{self, Clear, ClearType},
 };
 
-use crate::{input::RawMode, mode::Mode};
+use crate::{input::RawMode, mode::Mode, theme};
 
 const MODES: &[Mode] = &[
     Mode::Time(15),
@@ -31,6 +31,7 @@ pub fn select() -> io::Result<Option<Mode>> {
         let key = match event::read()? {
             Event::Key(key) => key,
             Event::Resize(_, _) => {
+                queue!(stdout, Clear(ClearType::All))?;
                 draw(&mut stdout, selected)?;
                 continue;
             }
@@ -77,7 +78,7 @@ fn draw(stdout: &mut impl Write, selected: usize) -> io::Result<()> {
 
     queue!(stdout, ResetColor, MoveTo(0, 0))?;
 
-    if columns < 40 || rows < 13 {
+    if columns < 40 || rows < 19 {
         queue!(
             stdout,
             Print("Enlarge terminal"),
@@ -86,37 +87,64 @@ fn draw(stdout: &mut impl Write, selected: usize) -> io::Result<()> {
         return stdout.flush();
     }
 
+    let x = (columns - 38) / 2;
+    let y = (rows - 19) / 2;
+
     queue!(
         stdout,
-        Print("Keytap\r\n\r\n"),
-        Print("Select a test mode\r\n\r\n")
+        MoveTo(x, y),
+        SetForegroundColor(theme::ACCENT),
+        Print("Keytap"),
+        MoveTo(x, y + 1),
+        SetForegroundColor(theme::MUTED),
+        Print("A terminal typing test."),
+        MoveTo(x, y + 4),
+        Print("TIME")
     )?;
 
     for (index, mode) in MODES.iter().enumerate() {
+        let row = if index < 4 {
+            y + 5 + index as u16
+        } else {
+            y + 7 + index as u16
+        };
+
+        if index == 4 {
+            queue!(
+                stdout,
+                MoveTo(x, y + 10),
+                SetForegroundColor(theme::MUTED),
+                Print("WORDS")
+            )?;
+        }
+
         let label = match mode {
             Mode::Time(seconds) => format!("{seconds} seconds"),
             Mode::Words(count) => format!("{count} words"),
         };
 
-        if index == selected {
-            queue!(
-                stdout,
-                SetForegroundColor(Color::Yellow),
-                Print(format!("> {label}\r\n"))
-            )?;
+        let (prefix, color) = if index == selected {
+            ("> ", theme::ACCENT)
         } else {
-            queue!(
-                stdout,
-                SetForegroundColor(Color::DarkGrey),
-                Print(format!("   {label}\r\n"))
-            )?;
-        }
+            ("  ", theme::TEXT)
+        };
+
+        queue!(
+            stdout,
+            MoveTo(x, row),
+            SetForegroundColor(color),
+            Print(format!("{prefix}{label:<20}"))
+        )?;
     }
 
     queue!(
         stdout,
+        MoveTo(x, y + 16),
+        SetForegroundColor(theme::MUTED),
+        Print("Up/Down: Move | Enter: Select"),
+        MoveTo(x, y + 17),
+        Print("Esc: quit"),
         ResetColor,
-        Print("\r\nUp/Down: Move | Enter: Select | Esc: Quit"),
         Clear(ClearType::FromCursorDown)
     )?;
 
