@@ -1,14 +1,17 @@
 mod input;
+mod menu;
 mod mode;
 mod render;
 mod stats;
 mod words;
 
-use mode::Mode;
 use std::io;
 
 fn main() -> io::Result<()> {
-    let mode = Mode::Time(5);
+    let Some(mode) = menu::select()? else {
+        return Ok(());
+    };
+
     let mut target = words::generate(mode.word_count());
 
     let Some((typed, elapsed)) = input::read_input(&mut target, mode)? else {

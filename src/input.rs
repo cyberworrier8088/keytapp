@@ -10,10 +10,10 @@ use crossterm::{
 
 use crate::{mode::Mode, render, words};
 
-struct RawMode;
+pub(crate) struct RawMode;
 
 impl RawMode {
-    fn enable() -> io::Result<Self> {
+    pub(crate) fn enable() -> io::Result<Self> {
         terminal::enable_raw_mode()?;
 
         if let Err(error) = execute!(io::stdout(), EnterAlternateScreen, Hide) {
@@ -81,6 +81,10 @@ pub fn read_input(target: &mut String, mode: Mode) -> io::Result<Option<(String,
 
         match key.code {
             KeyCode::Esc => return Ok(None),
+
+            KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                return Ok(None);
+            }
 
             KeyCode::Char(c) if c.is_ascii_graphic() || c == ' ' => {
                 if key
