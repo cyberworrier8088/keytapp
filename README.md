@@ -21,28 +21,33 @@ Keytap is a terminal-based typing speed tester that lets you practice typing and
 ### Installing
 
 - Go to the Releaases section of this repository.
-- Downloadthe archive for your operating system and architecture.
-- Extract the archive to a folder of you choice.
-- No additional configuration is required
+- Download the executable for your oprerating system and architeture
+- No extraction or additional configuration is required.
 
 ### Execute program
 
-**Windows**
 
-Open PowerShell in the folder and run or double click:
+**Windows (x64)**
 
 ```powershell
-.\keytap.exe
+.\keytap-windows-x64.exe
 ```
 
-**Linux and macOS**
-
-Open a terminal in the folder and run:
+**Linux (x64)**
 
 ```sh
-chmod +x keytap
-./keytap
+chmod +x keytap-linux-x64
+./keytap-linux-x64
 ```
+
+**macOS (Apple Silicon)**
+
+```sh
+chmod +x keytap-macos-arm64
+./keytap-macos-arm64
+```
+
+Use the corresponding executable for your architecture.
 
 **Building from source**
 
