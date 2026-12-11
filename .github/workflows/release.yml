@@ -61,17 +61,17 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist
-          Compress-Archive `
-            -Path "target/${{ matrix.target }}/release/keytap.exe" `
-            -DestinationPath "dist/keytap-${{ matrix.name }}.zip"
+          Copy-Item `
+            "target/${{ matrix.target }}/release/keytap.exe" `
+            "dist/keytap-${{ matrix.name }}.exe"
 
       - name: Package Unix
         if: runner.os != 'Windows'
         shell: bash
         run: |
           mkdir -p dist
-          tar -czf "dist/keytap-${{ matrix.name }}.tar.gz" \
-            -C "target/${{ matrix.target }}/release" keytap
+          cp "target/${{ matrix.target }}/release/keytap" \
+            "dist/keytap-${{ matrix.name }}"
 
       - uses: actions/upload-artifact@v4
         with:
